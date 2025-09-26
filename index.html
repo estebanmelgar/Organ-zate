@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Organízate - Juego Interactivo</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            box-sizing: border-box;
+        }
+        
+        .task-card {
+            transition: all 0.3s ease;
+        }
+        
+        .task-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(0,0,0,0.15);
+        }
+        
+        .priority-high { border-left: 4px solid #ef4444; }
+        .priority-medium { border-left: 4px solid #f59e0b; }
+        .priority-low { border-left: 4px solid #10b981; }
+        
+        .celebration {
+            animation: bounce 0.6s ease-in-out;
+        }
+        
+        @keyframes bounce {
+            0%, 20%, 60%, 100% { transform: translateY(0); }
+            40% { transform: translateY(-10px); }
+            80% { transform: translateY(-5px); }
+        }
+        
+        .progress-bar {
+            transition: width 0.5s ease-in-out;
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-purple-100 to-blue-100 min-h-screen font-sans">
+    <div class="container mx-auto px-4 py-8 max-w-6xl">
+        <!-- Header -->
+        <div class="text-center mb-8">
+            <h1 class="text-4xl font-bold text-purple-800 mb-2">🎯 Organízate</h1>
+            <p class="text-gray-600 text-lg">Aprende a organizar tu día mientras juegas</p>
+        </div>
+
+        <!-- Stats Panel -->
+        <div class="bg-white rounded-xl shadow-lg p-6 mb-8">
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                <div class="text-center">
+                    <div class="text-2xl font-bold text-purple-600" id="score">0</div>
+                    <div class="text-sm text-gray-500">Puntos</div>
+                </div>
+                <div class="text-center">
+                    <div class="text-2xl font-bold text-green-600" id="completed">0</div>
+                    <div class="text-sm text-gray-500">Completadas</div>
+                </div>
+                <div class="text-center">
+                    <div class="text-2xl font-bold text-blue-600" id="level">1</div>
+                    <div class="text-sm text-gray-500">Nivel</div>
+                </div>
+                <div class="text-center">
+                    <div class="text-2xl font-bold text-orange-600" id="streak">0</div>
+                    <div class="text-sm text-gray-500">Racha</div>
+                </div>
+            </div>
+            
+            <!-- Progress Bar -->
+            <div class="mt-4">
+                <div class="flex justify-between text-sm text-gray-600 mb-1">
+                    <span>Progreso del día</span>
+                    <span id="progress-text">0%</span>
+                </div>
+                <div class="w-full bg-gray-200 rounded-full h-3">
+                    <div class="progress-bar bg-gradient-to-r from-purple-500 to-blue-500 h-3 rounded-full" id="progress-bar" style="width: 0%"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Game Area -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            <!-- Task Generator -->
+            <div class="bg-white rounded-xl shadow-lg p-6">
+                <h2 class="text-xl font-bold text-gray-800 mb-4">📝 Nuevas Tareas</h2>
+                <div class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Crear tarea personalizada:</label>
+                        <input type="text" id="custom-task" placeholder="Ej: Revisar emails" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Prioridad:</label>
+                        <select id="task-priority" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500">
+                            <option value="high">🔴 Alta</option>
+                            <option value="medium" selected>🟡 Media</option>
+                            <option value="low">🟢 Baja</option>
+                        </select>
+                    </div>
+                    <button onclick="addCustomTask()" class="w-full bg-purple-600 text-white py-2 px-4 rounded-lg hover:bg-purple-700 transition-colors">
+                        Agregar Tarea
+                    </button>
+                    <hr class="my-4">
+                    <button onclick="generateRandomTask()" class="w-full bg-blue-600 text-white py-2 px-4 rounded-lg hover:bg-blue-700 transition-colors">
+                        🎲 Generar Tarea Aleatoria
+                    </button>
+                </div>
+
+                <!-- Tips Section -->
+                <div class="mt-6 p-4 bg-yellow-50 rounded-lg">
+                    <h3 class="font-semibold text-yellow-800 mb-2">💡 Consejo del día:</h3>
+                    <p class="text-sm text-yellow-700" id="daily-tip">Organiza tus tareas por prioridad: primero lo urgente e importante.</p>
+                </div>
+            </div>
+
+            <!-- Task List -->
+            <div class="bg-white rounded-xl shadow-lg p-6">
+                <h2 class="text-xl font-bold text-gray-800 mb-4">📋 Mis Tareas</h2>
+                <div id="task-list" class="space-y-3 max-h-96 overflow-y-auto">
+                    <!-- Tasks will be added here -->
+                </div>
+                <div id="empty-state" class="text-center py-8 text-gray-500">
+                    <div class="text-4xl mb-2">📝</div>
+                    <p>¡Agrega tu primera tarea para comenzar!</p>
+                </div>
+            </div>
+
+            <!-- Achievements -->
+            <div class="bg-white rounded-xl shadow-lg p-6">
+                <h2 class="text-xl font-bold text-gray-800 mb-4">🏆 Logros</h2>
+                <div id="achievements" class="space-y-3">
+                    <!-- Achievements will be added here -->
+                </div>
+                
+                <!-- Time Management Tips -->
+                <div class="mt-6">
+                    <h3 class="font-semibold text-gray-800 mb-3">⏰ Técnicas de Organización</h3>
+                    <div class="space-y-2 text-sm">
+                        <div class="p-2 bg-blue-50 rounded">
+                            <strong>Matriz de Eisenhower:</strong> Clasifica tareas por urgencia e importancia
+                        </div>
+                        <div class="p-2 bg-green-50 rounded">
+                            <strong>Técnica Pomodoro:</strong> 25 min de trabajo + 5 min de descanso
+                        </div>
+                        <div class="p-2 bg-purple-50 rounded">
+                            <strong>Regla 2 minutos:</strong> Si toma menos de 2 min, hazlo ahora
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Game State
+        let gameState = {
+            score: 0,
+            completed: 0,
+            level: 1,
+            streak: 0,
+            tasks: [],
+            achievements: []
+        };
+
+        // Sample tasks for random generation
+        const sampleTasks = [
+            { text: "Revisar y responder emails", priority: "high" },
+            { text: "Hacer ejercicio por 30 minutos", priority: "medium" },
+            { text: "Leer 20 páginas de un libro", priority: "low" },
+            { text: "Organizar el escritorio", priority: "low" },
+            { text: "Planificar la semana siguiente", priority: "high" },
+            { text: "Llamar a un amigo o familiar", priority: "medium" },
+            { text: "Preparar la ropa para mañana", priority: "low" },
+            { text: "Revisar las finanzas personales", priority: "high" },
+            { text: "Hacer una pausa de 10 minutos", priority: "medium" },
+            { text: "Limpiar y organizar una habitación", priority: "medium" }
+        ];
+
+        // Tips for organization
+        const organizationTips = [
+            "Organiza tus tareas por prioridad: primero lo urgente e importante.",
+            "Usa la regla de los 2 minutos: si algo toma menos de 2 minutos, hazlo ahora.",
+            "Planifica tu día la noche anterior para empezar con claridad.",
+            "Agrupa tareas similares para ser más eficiente.",
+            "Toma descansos regulares para mantener la productividad.",
+            "Elimina distracciones durante las tareas importantes.",
+            "Celebra los pequeños logros para mantener la motivación."
+        ];
+
+        // Achievements definitions
+        const achievementDefinitions = [
+            { id: 'first_task', name: 'Primer Paso', description: 'Completa tu primera tarea', icon: '🎯', requirement: 1 },
+            { id: 'streak_5', name: 'En Racha', description: 'Completa 5 tareas seguidas', icon: '🔥', requirement: 5 },
+            { id: 'level_up', name: 'Subida de Nivel', description: 'Alcanza el nivel 2', icon: '⭐', requirement: 2 },
+            { id: 'organizer', name: 'Organizador Pro', description: 'Completa 10 tareas', icon: '👑', requirement: 10 },
+            { id: 'priority_master', name: 'Maestro de Prioridades', description: 'Completa 3 tareas de alta prioridad', icon: '🎖️', requirement: 3 }
+        ];
+
+        // Initialize game
+        function initGame() {
+            updateDisplay();
+            updateDailyTip();
+            renderAchievements();
+        }
+
+        // Add custom task
+        function addCustomTask() {
+            const taskInput = document.getElementById('custom-task');
+            const prioritySelect = document.getElementById('task-priority');
+            
+            if (taskInput.value.trim()) {
+                const task = {
+                    id: Date.now(),
+                    text: taskInput.value.trim(),
+                    priority: prioritySelect.value,
+                    completed: false,
+                    createdAt: new Date()
+                };
+                
+                gameState.tasks.push(task);
+                taskInput.value = '';
+                renderTasks();
+                updateDisplay();
+            }
+        }
+
+        // Generate random task
+        function generateRandomTask() {
+            const randomTask = sampleTasks[Math.floor(Math.random() * sampleTasks.length)];
+            const task = {
+                id: Date.now(),
+                text: randomTask.text,
+                priority: randomTask.priority,
+                completed: false,
+                createdAt: new Date()
+            };
+            
+            gameState.tasks.push(task);
+            renderTasks();
+            updateDisplay();
+        }
+
+        // Complete task
+        function completeTask(taskId) {
+            const task = gameState.tasks.find(t => t.id === taskId);
+            if (task && !task.completed) {
+                task.completed = true;
+                gameState.completed++;
+                gameState.streak++;
+                
+                // Calculate points based on priority
+                const points = { high: 30, medium: 20, low: 10 };
+                gameState.score += points[task.priority];
+                
+                // Level up logic
+                if (gameState.completed % 5 === 0) {
+                    gameState.level++;
+                    showCelebration('¡Subiste de nivel! 🎉');
+                }
+                
+                checkAchievements();
+                renderTasks();
+                updateDisplay();
+                showCelebration('¡Tarea completada! +' + points[task.priority] + ' puntos');
+            }
+        }
+
+        // Delete task
+        function deleteTask(taskId) {
+            gameState.tasks = gameState.tasks.filter(t => t.id !== taskId);
+            renderTasks();
+            updateDisplay();
+        }
+
+        // Render tasks
+        function renderTasks() {
+            const taskList = document.getElementById('task-list');
+            const emptyState = document.getElementById('empty-state');
+            
+            if (gameState.tasks.length === 0) {
+                taskList.innerHTML = '';
+                emptyState.style.display = 'block';
+                return;
+            }
+            
+            emptyState.style.display = 'none';
+            
+            // Sort tasks: incomplete first, then by priority
+            const sortedTasks = [...gameState.tasks].sort((a, b) => {
+                if (a.completed !== b.completed) return a.completed - b.completed;
+                const priorityOrder = { high: 0, medium: 1, low: 2 };
+                return priorityOrder[a.priority] - priorityOrder[b.priority];
+            });
+            
+            taskList.innerHTML = sortedTasks.map(task => `
+                <div class="task-card p-4 border rounded-lg ${task.completed ? 'bg-gray-50 opacity-60' : 'bg-white'} priority-${task.priority}">
+                    <div class="flex items-center justify-between">
+                        <div class="flex items-center space-x-3 flex-1">
+                            <input type="checkbox" ${task.completed ? 'checked' : ''} 
+                                   onchange="completeTask(${task.id})" 
+                                   class="w-5 h-5 text-purple-600 rounded focus:ring-purple-500">
+                            <span class="${task.completed ? 'line-through text-gray-500' : 'text-gray-800'} flex-1">
+                                ${task.text}
+                            </span>
+                            <span class="text-xs px-2 py-1 rounded-full ${getPriorityColor(task.priority)}">
+                                ${getPriorityText(task.priority)}
+                            </span>
+                        </div>
+                        <button onclick="deleteTask(${task.id})" 
+                                class="ml-2 text-red-500 hover:text-red-700 text-sm">
+                            🗑️
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // Get priority color classes
+        function getPriorityColor(priority) {
+            const colors = {
+                high: 'bg-red-100 text-red-800',
+                medium: 'bg-yellow-100 text-yellow-800',
+                low: 'bg-green-100 text-green-800'
+            };
+            return colors[priority];
+        }
+
+        // Get priority text
+        function getPriorityText(priority) {
+            const texts = { high: 'Alta', medium: 'Media', low: 'Baja' };
+            return texts[priority];
+        }
+
+        // Update display
+        function updateDisplay() {
+            document.getElementById('score').textContent = gameState.score;
+            document.getElementById('completed').textContent = gameState.completed;
+            document.getElementById('level').textContent = gameState.level;
+            document.getElementById('streak').textContent = gameState.streak;
+            
+            // Update progress bar
+            const totalTasks = gameState.tasks.length;
+            const completedTasks = gameState.tasks.filter(t => t.completed).length;
+            const progress = totalTasks > 0 ? (completedTasks / totalTasks) * 100 : 0;
+            
+            document.getElementById('progress-bar').style.width = progress + '%';
+            document.getElementById('progress-text').textContent = Math.round(progress) + '%';
+        }
+
+        // Show celebration message
+        function showCelebration(message) {
+            const celebration = document.createElement('div');
+            celebration.className = 'fixed top-4 right-4 bg-green-500 text-white px-6 py-3 rounded-lg shadow-lg celebration z-50';
+            celebration.textContent = message;
+            document.body.appendChild(celebration);
+            
+            setTimeout(() => {
+                celebration.remove();
+            }, 3000);
+        }
+
+        // Check achievements
+        function checkAchievements() {
+            achievementDefinitions.forEach(achievement => {
+                if (!gameState.achievements.includes(achievement.id)) {
+                    let earned = false;
+                    
+                    switch (achievement.id) {
+                        case 'first_task':
+                            earned = gameState.completed >= 1;
+                            break;
+                        case 'streak_5':
+                            earned = gameState.streak >= 5;
+                            break;
+                        case 'level_up':
+                            earned = gameState.level >= 2;
+                            break;
+                        case 'organizer':
+                            earned = gameState.completed >= 10;
+                            break;
+                        case 'priority_master':
+                            const highPriorityCompleted = gameState.tasks.filter(t => t.completed && t.priority === 'high').length;
+                            earned = highPriorityCompleted >= 3;
+                            break;
+                    }
+                    
+                    if (earned) {
+                        gameState.achievements.push(achievement.id);
+                        showCelebration(`¡Logro desbloqueado: ${achievement.name}! ${achievement.icon}`);
+                        renderAchievements();
+                    }
+                }
+            });
+        }
+
+        // Render achievements
+        function renderAchievements() {
+            const achievementsContainer = document.getElementById('achievements');
+            
+            achievementsContainer.innerHTML = achievementDefinitions.map(achievement => {
+                const earned = gameState.achievements.includes(achievement.id);
+                return `
+                    <div class="p-3 rounded-lg ${earned ? 'bg-yellow-50 border border-yellow-200' : 'bg-gray-50 border border-gray-200'}">
+                        <div class="flex items-center space-x-3">
+                            <span class="text-2xl ${earned ? '' : 'grayscale opacity-50'}">${achievement.icon}</span>
+                            <div class="flex-1">
+                                <div class="font-semibold text-sm ${earned ? 'text-yellow-800' : 'text-gray-600'}">${achievement.name}</div>
+                                <div class="text-xs ${earned ? 'text-yellow-600' : 'text-gray-500'}">${achievement.description}</div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // Update daily tip
+        function updateDailyTip() {
+            const tip = organizationTips[Math.floor(Math.random() * organizationTips.length)];
+            document.getElementById('daily-tip').textContent = tip;
+        }
+
+        // Handle Enter key in custom task input
+        document.getElementById('custom-task').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                addCustomTask();
+            }
+        });
+
+        // Initialize the game when page loads
+        initGame();
+    </script>
+<script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9853b98ca4a88bab',t:'MTc1ODg5OTgxMS4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
